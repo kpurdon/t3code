@@ -7,12 +7,12 @@ Use the Node and pnpm versions in `package.json` and the [macOS build prerequisi
 ```sh
 git fetch https://github.com/pingdotgg/t3code.git tag v0.1.13
 pnpm install --frozen-lockfile
-./scripts/package-patched-macos.sh
+./scripts/package-patched-macos.sh --install
 ```
 
-The command builds and verifies a locally signed app under `release/patched-macos`. Quit the previous patched app, then open the new app from the path printed by the command. The built app uses the existing patched T3 and Chromium profiles under `~/.local/share/t3code-patches/`.
+The command builds and verifies a locally signed app under `release/patched-macos` and installs it as `/Applications/T3 Code (kpurdon).app`. Quit the installed patched app before replacing it. Open the new build from Applications when ready. The app uses the existing patched T3 and Chromium profiles under `~/.local/share/t3code-patches/`. Omit `--install` to build a bundle without installing it.
 
-Keep the patched bundle in its own directory so it can coexist with the official app managed by Homebrew. The patched build has its own bundle identifier and disables in-app updates.
+The patched build has its own bundle identifier and can coexist with the official app managed by Homebrew. In-app updates are disabled.
 
 ## Upgrade to a newer stable release
 
@@ -24,5 +24,5 @@ git fetch https://github.com/pingdotgg/t3code.git tag vX.Y.Z
 git switch -c upgrade/vX.Y.Z patched-stable
 git rebase --onto vX.Y.Z v0.1.13
 pnpm install --frozen-lockfile
-./scripts/package-patched-macos.sh
+./scripts/package-patched-macos.sh --install
 ```
