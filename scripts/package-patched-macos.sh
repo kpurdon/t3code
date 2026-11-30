@@ -2,6 +2,17 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+
+install=false
+if [[ "${1:-}" == --install ]]; then
+  install=true
+  shift
+fi
+if [[ $# -gt 1 || "${1:-}" == -* ]]; then
+  printf '%s\n' 'Usage: package-patched-macos.sh [--install] [output-directory]' >&2
+  exit 1
+fi
+
 if [[ "$(uname -s)" != Darwin ]]; then
   printf '%s\n' 'Build the patched app on macOS.' >&2
   exit 1
@@ -35,9 +46,14 @@ if [[ ${#apps[@]} != 1 ]]; then
   printf '%s\n' 'Expected one patched application in the packaging output.' >&2
   exit 1
 fi
-app=${apps[0]}
-/usr/bin/codesign --verify --deep --strict "$app"
+packaged_app=${apps[0]}
+/usr/bin/codesign --verify --deep --strict "$packaged_app"
 revision=$(git rev-parse --short=12 HEAD)
 destination=$(mktemp -d "$output/$version-$arch-$revision.XXXXXXXX")
-mv "$app" "$destination/$product.app"
-printf '%s\n' "$destination/$product.app"
+app="$destination/$product.app"
+mv "$packaged_app" "$app"
+if [[ "$install" == true ]]; then
+  scripts/install-patched-macos.sh "$app" /Applications
+else
+  printf '%s\n' "$app"
+fi
