@@ -15,6 +15,7 @@ import {
   SecretProviderId,
   ServerSettings,
   ServerSettingsPatch,
+  ThreadId,
   UsageLimitSourceConfig,
   UsageLimitSourceId,
   type SettingsSecretValue,
@@ -150,6 +151,111 @@ function strictSecretReferencePaths(
 }
 
 it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings", (it) => {
+  it.effect("migrates saved initiatives to named groups and never resurrects removed groups", () =>
+    Effect.gen(function* () {
+      const service = yield* ServerSettingsModule.ServerSettingsService;
+      const config = yield* ServerConfig.ServerConfig;
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const legacyPath = path.join(path.dirname(config.settingsPath), "initiatives.json");
+      const legacy = JSON.stringify({
+        jobs: {
+          name: "Jobs rollout",
+          coordinatorThreadId: "lead",
+          memberThreadIds: ["worker", "worker"],
+        },
+      });
+      yield* fs.writeFileString(
+        config.settingsPath,
+        JSON.stringify({
+          responseStreamingMode: "turn",
+          initiatives: { obsolete: { name: "Obsolete", memberThreadIds: [] } },
+        }),
+      );
+      yield* fs.writeFileString(legacyPath, legacy);
+
+      const groups = (yield* service.getSettings).threadGroups;
+      assert.deepEqual(groups, {
+        jobs: {
+          name: "Jobs rollout",
+          memberThreadIds: [ThreadId.make("lead"), ThreadId.make("worker")],
+        },
+      });
+      yield* service.updateSettings({
+        threadGroupChange: { action: "delete", id: "jobs" },
+      });
+      const saved = yield* decodeServerSettingsJson(yield* fs.readFileString(config.settingsPath));
+      assert.deepEqual(saved.threadGroups, {});
+      assert.equal(saved.responseStreamingMode, "turn");
+      assert.equal(yield* fs.readFileString(legacyPath), legacy);
+      yield* service.updateSettings({ responseStreamingMode: "paragraph" });
+      assert.deepEqual((yield* service.getSettings).threadGroups, {});
+    }).pipe(Effect.provide(layerServerSettings())),
+  );
+
+  it.effect(
+    "recovers legacy groups after a read failure without accepting a premature group edit",
+    () =>
+      Effect.gen(function* () {
+        const service = yield* ServerSettingsModule.ServerSettingsService;
+        const config = yield* ServerConfig.ServerConfig;
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const legacyPath = path.join(path.dirname(config.settingsPath), "initiatives.json");
+        yield* fs.writeFileString(legacyPath, "{ bad JSON");
+        const create = service.updateSettings({
+          threadGroupChange: { action: "create", id: "ideas", name: "Ideas" },
+        });
+        const error = yield* Effect.flip(create);
+        assert.equal(error.settingsPath, legacyPath);
+        assert.isNull(
+          (yield* service.updateSettings({ responseStreamingMode: "turn" })).threadGroups,
+        );
+
+        yield* fs.writeFileString(
+          legacyPath,
+          JSON.stringify({
+            old: { name: "Prior work", coordinatorThreadId: "lead", memberThreadIds: ["worker"] },
+          }),
+        );
+        assert.deepEqual((yield* create).threadGroups, {
+          old: {
+            name: "Prior work",
+            memberThreadIds: [ThreadId.make("lead"), ThreadId.make("worker")],
+          },
+          ideas: { name: "Ideas", memberThreadIds: [] },
+        });
+      }).pipe(Effect.provide(layerServerSettings())),
+  );
+
+  it.effect("uses inline legacy groups and serializes independent membership moves", () =>
+    Effect.gen(function* () {
+      const service = yield* ServerSettingsModule.ServerSettingsService;
+      const config = yield* ServerConfig.ServerConfig;
+      const fs = yield* FileSystem.FileSystem;
+      yield* fs.writeFileString(
+        config.settingsPath,
+        JSON.stringify({
+          initiatives: {
+            first: { name: "First", coordinatorThreadId: null, memberThreadIds: ["one", "two"] },
+            second: { name: "Second", coordinatorThreadId: null, memberThreadIds: [] },
+          },
+        }),
+      );
+      yield* Effect.forEach(
+        ["one", "two"],
+        (id) =>
+          service.updateSettings({
+            threadGroupChange: { action: "assign", id: "second", threadId: ThreadId.make(id) },
+          }),
+        { concurrency: "unbounded" },
+      );
+      const groups = (yield* service.getSettings).threadGroups;
+      assert.deepEqual(groups?.first, { name: "First", memberThreadIds: [] });
+      assert.deepEqual([...(groups?.second?.memberThreadIds ?? [])].sort(), ["one", "two"]);
+    }).pipe(Effect.provide(layerServerSettings())),
+  );
+
   it.effect("serializes concurrent model preference edits without cancelling duplicate adds", () =>
     Effect.gen(function* () {
       const service = yield* ServerSettingsModule.ServerSettingsService;

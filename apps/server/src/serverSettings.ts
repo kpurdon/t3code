@@ -16,6 +16,8 @@ import {
   ServerSettings,
   ServerSettingsError,
   type ServerSettingsPatch,
+  ThreadGroups,
+  ThreadId,
   type ManagedPolicySummary,
   globalIdleCompaction,
   isSecretReference,
@@ -37,6 +39,7 @@ import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as PubSub from "effect/PubSub";
 import * as Ref from "effect/Ref";
+import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as SchemaTransformation from "effect/SchemaTransformation";
 import * as Semaphore from "effect/Semaphore";
@@ -412,9 +415,21 @@ export const readServerSettingsFromDisk = Effect.gen(function* () {
     Option.isNone(raw) ? managed.defaults : decodeSettingsFile(raw.value, managed).settings,
   );
 }).pipe(Effect.withSpan("ServerSettings.readServerSettingsFromDisk"));
+const LegacyInitiatives = Schema.Record(
+  Schema.String,
+  Schema.Struct({
+    name: Schema.String,
+    memberThreadIds: Schema.Array(ThreadId),
+    coordinatorThreadId: Schema.optionalKey(Schema.NullOr(ThreadId)),
+  }),
+);
+const decodeLegacyInitiatives = Schema.decodeUnknownEffect(LegacyInitiatives);
+const decodeThreadGroups = Schema.decodeUnknownEffect(ThreadGroups);
+
 const LegacyProviderSettingsJson = fromLenientJson(
   Schema.Struct({
     providers: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
+    initiatives: Schema.optionalKey(Schema.Unknown),
     bitbucket: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
     github: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
   }),
@@ -839,8 +854,55 @@ const make = Effect.gen(function* () {
     },
   );
 
+  const legacyInitiativesPath = pathService.join(
+    pathService.dirname(settingsPath),
+    "initiatives.json",
+  );
+  const legacyReadError = (filePath: string) => (cause: unknown) =>
+    new ServerSettingsError({ settingsPath: filePath, operation: "read-file", cause });
+  const readLegacyThreadGroups = Effect.fn("serverSettings.readLegacyThreadGroups")(function* (
+    inline: unknown,
+  ) {
+    const hasFile = yield* fs
+      .exists(legacyInitiativesPath)
+      .pipe(Effect.mapError(legacyReadError(legacyInitiativesPath)));
+    const raw = hasFile
+      ? fs
+          .readFileString(legacyInitiativesPath)
+          .pipe(Effect.flatMap(Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown))))
+      : Effect.succeed(inline);
+    return yield* Effect.gen(function* () {
+      const legacy = yield* raw;
+      if (legacy === undefined) return null;
+      const groups = yield* decodeLegacyInitiatives(legacy);
+      const assigned = new Set<ThreadId>();
+      return yield* decodeThreadGroups(
+        Object.fromEntries(
+          Object.entries(groups).map(([id, group]) => {
+            const members =
+              group.coordinatorThreadId == null
+                ? group.memberThreadIds
+                : [group.coordinatorThreadId, ...group.memberThreadIds];
+            return [
+              id,
+              {
+                name: group.name,
+                memberThreadIds: members.filter((threadId) => {
+                  if (assigned.has(threadId)) return false;
+                  assigned.add(threadId);
+                  return true;
+                }),
+              },
+            ];
+          }),
+        ),
+      );
+    }).pipe(Effect.mapError(legacyReadError(hasFile ? legacyInitiativesPath : settingsPath)));
+  });
+
   const loadSettingsFromDisk = Effect.gen(function* () {
     let settings = managed.defaults;
+    let legacyInitiatives: unknown;
     let legacyProviders: Readonly<Record<string, unknown>> | undefined;
     let legacySourceControl: Parameters<typeof migrateLegacySourceControlSettings>[1] = {};
     let parseFailure = Option.none<unknown>();
@@ -848,6 +910,7 @@ const make = Effect.gen(function* () {
     if (yield* readConfigExists) {
       const file = decodeSettingsFile(yield* readRawConfig, managed);
       if (file.legacy !== undefined) {
+        legacyInitiatives = file.legacy.initiatives;
         legacyProviders = file.legacy.providers;
         legacySourceControl = { bitbucket: file.legacy.bitbucket, github: file.legacy.github };
       }
@@ -859,6 +922,21 @@ const make = Effect.gen(function* () {
           issues: Cause.pretty(file.failure),
           cause: file.failure,
         });
+      }
+    }
+    const legacyGroupMigration =
+      Option.isNone(parseFailure) && settings.threadGroups === null
+        ? yield* Effect.result(readLegacyThreadGroups(legacyInitiatives))
+        : Result.succeed(null);
+    const threadGroupMigrationFailure = Result.isFailure(legacyGroupMigration)
+      ? legacyGroupMigration.failure
+      : null;
+    if (threadGroupMigrationFailure !== null) {
+      yield* Effect.logWarning("Could not migrate legacy thread groups", {
+        cause: threadGroupMigrationFailure,
+      });
+      if (threadGroupMigrationFailure.settingsPath === settingsPath) {
+        parseFailure = Option.some(threadGroupMigrationFailure.cause);
       }
     }
     // Settings saved by a server that kept the mode in `compactIdleThreads` move
@@ -952,8 +1030,15 @@ const make = Effect.gen(function* () {
     const sourceControlMigration = hasLegacySourceControl
       ? migrateLegacySourceControlSettings(folded, legacySourceControl)
       : { settings: folded, secretMoves: [] };
+    const legacyGroups = Result.isSuccess(legacyGroupMigration)
+      ? legacyGroupMigration.success
+      : null;
+    const migratedSettings =
+      legacyGroups === null
+        ? sourceControlMigration.settings
+        : { ...sourceControlMigration.settings, threadGroups: legacyGroups };
     const migrated = settingsFileTrusted
-      ? yield* moveInlineSettingsSecrets(sourceControlMigration.settings)
+      ? yield* moveInlineSettingsSecrets(migratedSettings)
       : folded;
     if (
       migrated !== loaded ||
@@ -965,7 +1050,7 @@ const make = Effect.gen(function* () {
         yield* secretStore.remove(move.from).pipe(Effect.ignore);
       }
     }
-    return { settings: migrated, parseFailure };
+    return { settings: migrated, parseFailure, threadGroupMigrationFailure };
   });
 
   const settingsCache = yield* Cache.makeWith((_key: typeof cacheKey) => loadSettingsFromDisk, {
@@ -1231,7 +1316,14 @@ const make = Effect.gen(function* () {
   ): Effect.Effect<ServerSettings, ServerSettingsError> =>
     writeSemaphore.withPermits(1)(
       Effect.gen(function* () {
-        const { settings: current, parseFailure } = yield* reloadSettings;
+        const {
+          settings: current,
+          parseFailure,
+          threadGroupMigrationFailure,
+        } = yield* reloadSettings;
+        if (patch.threadGroupChange !== undefined && threadGroupMigrationFailure !== null) {
+          return yield* threadGroupMigrationFailure;
+        }
         if (Option.isSome(parseFailure)) {
           return yield* new ServerSettingsError({
             settingsPath,
@@ -1296,7 +1388,11 @@ const make = Effect.gen(function* () {
             return materializedExit.value;
           }).pipe(Effect.ensuring(invalidateMaterialized)),
         );
-        yield* Cache.set(settingsCache, cacheKey, { settings: next, parseFailure: Option.none() });
+        yield* Cache.set(settingsCache, cacheKey, {
+          settings: next,
+          parseFailure: Option.none(),
+          threadGroupMigrationFailure,
+        });
         const resolved = toEffective(materializedNext);
         materialized = { source: next, value: resolved };
         yield* emitChange(next);

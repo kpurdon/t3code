@@ -1419,7 +1419,33 @@ export const CloudSpeechCredentials = Schema.Struct({
   openrouter: CloudSpeechCredential,
 });
 
+const ThreadGroupId = TrimmedNonEmptyString.check(
+  Schema.isPattern(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/),
+);
+const ThreadGroupName = TrimmedNonEmptyString.check(Schema.isMaxLength(120));
+export const ThreadGroups = Schema.Record(
+  ThreadGroupId,
+  Schema.Struct({ name: ThreadGroupName, memberThreadIds: Schema.Array(ThreadId) }),
+);
+export type ThreadGroups = typeof ThreadGroups.Type;
+
+const ThreadGroupChange = Schema.Union([
+  Schema.Struct({
+    action: Schema.Literal("create"),
+    id: ThreadGroupId,
+    name: ThreadGroupName,
+    threadId: Schema.optionalKey(ThreadId),
+  }),
+  Schema.Struct({ action: Schema.Literal("rename"), id: ThreadGroupId, name: ThreadGroupName }),
+  Schema.Struct({ action: Schema.Literal("delete"), id: ThreadGroupId }),
+  Schema.Struct({ action: Schema.Literal("assign"), id: ThreadGroupId, threadId: ThreadId }),
+  Schema.Struct({ action: Schema.Literal("remove"), id: ThreadGroupId, threadId: ThreadId }),
+]);
+export type ThreadGroupChange = typeof ThreadGroupChange.Type;
+
 export const ServerSettings = Schema.Struct({
+  // Null means the legacy initiative store has not been migrated. Empty is authoritative.
+  threadGroups: Schema.NullOr(ThreadGroups).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
   // Null means unmigrated; empty is authoritative and must not resurrect cleared preferences.
   favorites: Schema.NullOr(ModelFavorites).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
   providerModelPreferences: Schema.NullOr(ProviderModelPreferences).pipe(
@@ -1868,8 +1894,8 @@ const ModelSelectionPatch = Schema.Struct({
   options: Schema.optionalKey(ProviderOptionSelections),
 });
 
-
 export const ServerSettingsPatch = Schema.Struct({
+  threadGroupChange: Schema.optionalKey(ThreadGroupChange),
   setModelFavorites: Schema.optionalKey(
     Schema.Array(Schema.Struct({ ...ModelFavorite.fields, favorite: Schema.Boolean })),
   ),
