@@ -8942,7 +8942,6 @@
   "93c4c53562d30a98": "当你要求时，智能体会向你展示一份关于 T3 Code 的简短报告，经你批准后发送给 T3 团队。",
   "cd9ee803e8727017": "智能体还会主动报告自己遇到的 T3 Code 问题，例如 T3 工具运行失败。",
   "45fa271ea0e1ac8e": "测试版",
-  "3a678332fc7142f7": "将侧边栏会话按项目文件夹分组。置顶会话保留在顶部，已暂缓和已收尾会话显示在文件夹下方。",
   "e4e91d155cb6a9b4": "简洁侧边栏（按项目分组）",
   "f079556d67367fe7": "分两行显示文件夹内的会话：第一行显示标题，第二行显示分支、pull request 和智能体。",
   "ac1e5c94d1ad3c6a": "双行文件夹列表",
@@ -13032,5 +13031,24 @@
       "v": "v"
     },
     " 项"
-  ]
+  ],
+  "f8a80be6f2c8c867": "New group…",
+  "b12edc73e5e97d36": "Remove from {group}",
+  "8ee03f97cd4d776f": "Thread group",
+  "4510b98fda98a9f8": "Rename group…",
+  "2f66ce5bb1f4dc65": "Remove group",
+  "961793b5d466f699": "New group",
+  "4d1326fad2b65d90": "Local",
+  "cb002e7faea25ff4": "The KP Experience",
+  "ff8d00671f38207b": "Show an AI response font size row in Appearance → Typography. Turning this off uses the Interface font size and keeps your chosen response size.",
+  "042c159e89ff78f4": "Enable response font sizing",
+  "f54a816b33748cea": "Group active threads into named groups and project folders. Pinned threads stay on top, and Snoozed and Settled stay below the folders.",
+  "04490532994605ed": "AI response font size",
+  "776a5bc817a50136": "Assistant prose, lists, and headings. Code blocks keep the code font size.",
+  "eb1e90f5bcdcf124": "Reset AI response font size to default",
+  "18e22a2569f291c5": "typography assistant answer chat text markdown readability size",
+  "728d32a887fc7e16": "kp experience assistant ai answer chat text independent typography font size",
+  "2dde592d739be542": "Rename group",
+  "c000890c919866d1": "Group name",
+  "73da113a6e86451c": "Manage {group}"
 }

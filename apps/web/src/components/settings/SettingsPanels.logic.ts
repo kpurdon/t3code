@@ -100,7 +100,7 @@ export function getChangedTypographySettingLabels(
   return [
     ...(settings.responseFontSizeEnabled !== DEFAULT_UNIFIED_SETTINGS.responseFontSizeEnabled ||
     settings.fontSizeResponse !== DEFAULT_UNIFIED_SETTINGS.fontSizeResponse
-      ? ["AI response font size"]
+      ? [resolve(msg("AI response font size"))]
       : []),
     ...(settings.fontFamilySans !== DEFAULT_UNIFIED_SETTINGS.fontFamilySans ||
     settings.fontSizeInterface !== DEFAULT_UNIFIED_SETTINGS.fontSizeInterface

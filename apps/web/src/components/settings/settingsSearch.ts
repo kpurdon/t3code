@@ -431,9 +431,9 @@ export const SETTINGS_SEARCH_ITEMS = [
   {
     id: "response-font-size",
     requiresResponseFontSizing: true,
-    title: "AI response font size",
+    title: msg("AI response font size"),
     to: "/settings/appearance",
-    searchTerms: ["typography assistant answer chat text markdown readability size"],
+    searchTerms: [msg("typography assistant answer chat text markdown readability size")],
   },
   {
     id: "prompt-font",
@@ -517,9 +517,11 @@ export const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "response-font-sizing",
-    title: "Enable response font sizing",
+    title: msg("Enable response font sizing"),
     to: "/settings/labs",
-    searchTerms: ["kp experience assistant ai answer chat text independent typography font size"],
+    searchTerms: [
+      msg("kp experience assistant ai answer chat text independent typography font size"),
+    ],
   },
   {
     id: "boring-sidebar",

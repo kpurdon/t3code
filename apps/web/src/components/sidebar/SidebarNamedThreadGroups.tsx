@@ -100,11 +100,7 @@ export function ThreadGroupNameDialog(props: {
               event.preventDefault();
               if (!name.trim() || saving) return;
               setSaving(true);
-              try {
-                await props.onSave(name.trim());
-              } finally {
-                setSaving(false);
-              }
+              await props.onSave(name.trim()).finally(() => setSaving(false));
             }}
           >
             <Label htmlFor={inputId}>{gt("Group name")}</Label>

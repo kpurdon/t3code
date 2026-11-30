@@ -110,6 +110,7 @@ function InterfaceFontRow({ preview }: { preview?: ReactNode }) {
 }
 
 function ResponseFontSizeRow() {
+  const gt = useGT();
   const searchableSetting = useSearchableSetting();
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
@@ -117,11 +118,11 @@ function ResponseFontSizeRow() {
   return (
     <SettingsRow
       {...searchableSetting("response-font-size")}
-      description="Assistant prose, lists, and headings. Code blocks keep the code font size."
+      description={gt("Assistant prose, lists, and headings. Code blocks keep the code font size.")}
       resetAction={
         settings.fontSizeResponse !== DEFAULT_UNIFIED_SETTINGS.fontSizeResponse ? (
           <SettingResetButton
-            ariaLabel="Reset AI response font size to default"
+            ariaLabel={gt("Reset AI response font size to default")}
             onClick={() =>
               updateSettings({ fontSizeResponse: DEFAULT_UNIFIED_SETTINGS.fontSizeResponse })
             }
@@ -143,7 +144,7 @@ function ResponseFontSizeRow() {
             }
           }}
         >
-          <SelectTrigger size="sm" className="w-22" aria-label="AI response font size">
+          <SelectTrigger size="sm" className="w-22" aria-label={gt("AI response font size")}>
             <SelectValue>{settings.fontSizeResponse} px</SelectValue>
           </SelectTrigger>
           <SelectPopup align="end" alignItemWithTrigger={false}>

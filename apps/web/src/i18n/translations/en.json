@@ -8935,7 +8935,6 @@
   "93c4c53562d30a98": "When you ask, agents show you a short report about T3 Code and send it to the T3 team if you approve.",
   "cd9ee803e8727017": "Agents also report T3 Code problems they hit on their own, such as a T3 tool that failed.",
   "45fa271ea0e1ac8e": "Beta",
-  "3a678332fc7142f7": "Group sidebar threads into project folders. Pinned threads stay on top, and Snoozed and Settled stay below the folders.",
   "e4e91d155cb6a9b4": "Boring sidebar (group by project)",
   "f079556d67367fe7": "Show folder threads on two lines: the title, then the branch, pull request, and agent.",
   "ac1e5c94d1ad3c6a": "Two-line folder rows",
@@ -13027,5 +13026,24 @@
       "v": "v"
     },
     " more in Linked items"
-  ]
+  ],
+  "f8a80be6f2c8c867": "New group…",
+  "b12edc73e5e97d36": "Remove from {group}",
+  "8ee03f97cd4d776f": "Thread group",
+  "4510b98fda98a9f8": "Rename group…",
+  "2f66ce5bb1f4dc65": "Remove group",
+  "961793b5d466f699": "New group",
+  "4d1326fad2b65d90": "Local",
+  "cb002e7faea25ff4": "The KP Experience",
+  "ff8d00671f38207b": "Show an AI response font size row in Appearance → Typography. Turning this off uses the Interface font size and keeps your chosen response size.",
+  "042c159e89ff78f4": "Enable response font sizing",
+  "f54a816b33748cea": "Group active threads into named groups and project folders. Pinned threads stay on top, and Snoozed and Settled stay below the folders.",
+  "04490532994605ed": "AI response font size",
+  "776a5bc817a50136": "Assistant prose, lists, and headings. Code blocks keep the code font size.",
+  "eb1e90f5bcdcf124": "Reset AI response font size to default",
+  "18e22a2569f291c5": "typography assistant answer chat text markdown readability size",
+  "728d32a887fc7e16": "kp experience assistant ai answer chat text independent typography font size",
+  "2dde592d739be542": "Rename group",
+  "c000890c919866d1": "Group name",
+  "73da113a6e86451c": "Manage {group}"
 }

@@ -54,21 +54,24 @@ export function LabsSettingsPanel() {
 }
 
 function KpExperienceSection() {
+  const gt = useGT();
   const searchableSetting = useSearchableSetting();
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
   return (
-    <SettingsSection id="kp-experience" title="The KP Experience">
+    <SettingsSection id="kp-experience" title={gt("The KP Experience")}>
       <SettingsRow
         {...searchableSetting("response-font-sizing")}
-        description="Show an AI response font size row in Appearance → Typography. Turning this off uses the Interface font size and keeps your chosen response size."
+        description={gt(
+          "Show an AI response font size row in Appearance → Typography. Turning this off uses the Interface font size and keeps your chosen response size.",
+        )}
         control={
           <Switch
             checked={settings.responseFontSizeEnabled}
             onCheckedChange={(checked) =>
               updateSettings({ responseFontSizeEnabled: Boolean(checked) })
             }
-            aria-label="Enable response font sizing"
+            aria-label={gt("Enable response font sizing")}
           />
         }
       />

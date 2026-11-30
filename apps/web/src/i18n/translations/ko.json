@@ -8885,7 +8885,6 @@
   "93c4c53562d30a98": "요청하면 에이전트가 T3 Code에 관한 짧은 보고서를 보여주고, 승인하면 T3 팀에 보냅니다.",
   "cd9ee803e8727017": "에이전트가 직접 겪은 T3 Code 문제도 보고합니다. 예를 들어 T3 도구가 실패한 경우입니다.",
   "45fa271ea0e1ac8e": "베타",
-  "3a678332fc7142f7": "사이드바 스레드를 프로젝트 폴더로 묶습니다. 고정된 스레드는 맨 위에, 다시 알림과 정리됨은 폴더 아래에 유지됩니다.",
   "e4e91d155cb6a9b4": "단순 사이드바(프로젝트별 그룹화)",
   "f079556d67367fe7": "폴더 스레드를 두 줄로 표시합니다. 첫 줄은 제목, 둘째 줄은 브랜치, 풀 리퀘스트, 에이전트입니다.",
   "ac1e5c94d1ad3c6a": "두 줄 폴더 행",
@@ -12951,5 +12950,24 @@
       "v": "v"
     },
     "개 더 보기"
-  ]
+  ],
+  "f8a80be6f2c8c867": "New group…",
+  "b12edc73e5e97d36": "Remove from {group}",
+  "8ee03f97cd4d776f": "Thread group",
+  "4510b98fda98a9f8": "Rename group…",
+  "2f66ce5bb1f4dc65": "Remove group",
+  "961793b5d466f699": "New group",
+  "4d1326fad2b65d90": "Local",
+  "cb002e7faea25ff4": "The KP Experience",
+  "ff8d00671f38207b": "Show an AI response font size row in Appearance → Typography. Turning this off uses the Interface font size and keeps your chosen response size.",
+  "042c159e89ff78f4": "Enable response font sizing",
+  "f54a816b33748cea": "Group active threads into named groups and project folders. Pinned threads stay on top, and Snoozed and Settled stay below the folders.",
+  "04490532994605ed": "AI response font size",
+  "776a5bc817a50136": "Assistant prose, lists, and headings. Code blocks keep the code font size.",
+  "eb1e90f5bcdcf124": "Reset AI response font size to default",
+  "18e22a2569f291c5": "typography assistant answer chat text markdown readability size",
+  "728d32a887fc7e16": "kp experience assistant ai answer chat text independent typography font size",
+  "2dde592d739be542": "Rename group",
+  "c000890c919866d1": "Group name",
+  "73da113a6e86451c": "Manage {group}"
 }
