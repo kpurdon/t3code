@@ -1,5 +1,6 @@
 import { useMessages } from "gt-react";
 import { hasFeatureFlag } from "@t3tools/client-runtime/state/server";
+import { useClientSettings } from "~/hooks/useSettings";
 import { AuthEnvironmentMaintainScope } from "@t3tools/contracts";
 
 import { usePrimaryCloudLinkState } from "~/cloud/cloudLinkState";
@@ -28,6 +29,7 @@ export function useHasSecretProvidersEnvironment() {
 
 export function useAvailableSettingsSearchItems() {
   const { environments } = useEnvironments();
+  const hasResponseFontSizing = useClientSettings((settings) => settings.responseFontSizeEnabled);
   // Explicit booleans keep flags out of the filter cache so environment updates do not rebuild the list.
   const hasEnvironment =
     environments.some((environment) => environment.serverConfig !== null) === true;
@@ -79,6 +81,7 @@ export function useAvailableSettingsSearchItems() {
     isWslSettingsRowVisible({ state: desktopWsl.data, error: desktopWsl.error }) === true;
 
   return filterAvailableSettingsSearchItems({
+    hasResponseFontSizing,
     localEnvironmentDisabled,
     hasCloudPublicConfig: cloudPublicConfig,
     hasEnvironment,

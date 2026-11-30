@@ -2,12 +2,15 @@ import {
   DEFAULT_CODE_FONT_SIZE,
   DEFAULT_INTERFACE_FONT_SIZE,
   DEFAULT_PROMPT_FONT_SIZE,
+  DEFAULT_RESPONSE_FONT_SIZE,
   MAX_CODE_FONT_SIZE,
   MAX_INTERFACE_FONT_SIZE,
   MAX_PROMPT_FONT_SIZE,
+  MAX_RESPONSE_FONT_SIZE,
   MIN_CODE_FONT_SIZE,
   MIN_INTERFACE_FONT_SIZE,
   MIN_PROMPT_FONT_SIZE,
+  MIN_RESPONSE_FONT_SIZE,
 } from "@t3tools/contracts";
 
 export const DEFAULT_SANS_FONT_STACK =
@@ -65,6 +68,8 @@ export interface AppearanceFontPreferences {
   readonly sizeInterface: number;
   readonly sizePrompt: number;
   readonly sizeCode: number;
+  readonly sizeResponse: number;
+  readonly responseSizing: boolean;
   readonly smoothing: boolean;
   readonly separate: boolean;
 }
@@ -103,6 +108,15 @@ export function applyAppearanceFontVariables(
     "--font-size-prompt",
     preferences.separate ? `${clampPromptFontSize(preferences.sizePrompt)}px` : "var(--text-sm)",
   );
+  root.toggleAttribute("data-response-font-sizing", preferences.responseSizing);
+  if (preferences.responseSizing) {
+    root.style.setProperty(
+      "--font-size-response",
+      `${clampFontSize(preferences.sizeResponse, MIN_RESPONSE_FONT_SIZE, MAX_RESPONSE_FONT_SIZE, DEFAULT_RESPONSE_FONT_SIZE)}px`,
+    );
+  } else {
+    root.style.removeProperty("--font-size-response");
+  }
   const code = clampCodeFontSize(preferences.sizeCode);
   root.style.setProperty("--font-size-code", `${code}px`);
   root.style.setProperty("--diffs-font-size", `${code}px`);

@@ -169,8 +169,21 @@ describe("searchSettings", () => {
       "days-before-auto-settle",
       "linked-environments",
       "agent-feedback",
+      "response-font-size",
     ]);
     expect(available.map((item) => item.id).filter((id) => gatedIds.has(id))).toEqual([]);
+    expect(available.some((item) => item.id === "response-font-sizing")).toBe(true);
+    expect(
+      filterAvailableSettingsSearchItems({
+        hasCloudPublicConfig: false,
+        hasEnvironment: false,
+        hasProviderSettingsEnvironment: false,
+        canManageLocalBackend: false,
+        isWslSettingsRowVisible: false,
+        hasThreadAutoSettlement: false,
+        hasResponseFontSizing: true,
+      }).some((item) => item.id === "response-font-size"),
+    ).toBe(true);
   });
 
   it("finds linked environments on a remote host without local maintenance access", () => {

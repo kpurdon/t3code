@@ -173,6 +173,14 @@ export const InterfaceFontSize = Schema.Int.check(
 export type InterfaceFontSize = typeof InterfaceFontSize.Type;
 export const DEFAULT_INTERFACE_FONT_SIZE: InterfaceFontSize = 16;
 
+export const MIN_RESPONSE_FONT_SIZE = 12;
+export const MAX_RESPONSE_FONT_SIZE = 28;
+export const ResponseFontSize = Schema.Int.check(
+  Schema.isBetween({ minimum: MIN_RESPONSE_FONT_SIZE, maximum: MAX_RESPONSE_FONT_SIZE }),
+);
+export type ResponseFontSize = typeof ResponseFontSize.Type;
+export const DEFAULT_RESPONSE_FONT_SIZE: ResponseFontSize = 14;
+
 export const MIN_PROMPT_FONT_SIZE = 12;
 export const MAX_PROMPT_FONT_SIZE = 20;
 export const PromptFontSize = Schema.Int.check(
@@ -497,6 +505,10 @@ export const ClientSettingsSchema = Schema.Struct({
   ),
   fontSizeInterface: InterfaceFontSize.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_INTERFACE_FONT_SIZE)),
+  ),
+  responseFontSizeEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  fontSizeResponse: ResponseFontSize.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_RESPONSE_FONT_SIZE)),
   ),
   fontSizePrompt: PromptFontSize.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_PROMPT_FONT_SIZE)),
@@ -1407,7 +1419,33 @@ export const CloudSpeechCredentials = Schema.Struct({
   openrouter: CloudSpeechCredential,
 });
 
+const ThreadGroupId = TrimmedNonEmptyString.check(
+  Schema.isPattern(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/),
+);
+const ThreadGroupName = TrimmedNonEmptyString.check(Schema.isMaxLength(120));
+export const ThreadGroups = Schema.Record(
+  ThreadGroupId,
+  Schema.Struct({ name: ThreadGroupName, memberThreadIds: Schema.Array(ThreadId) }),
+);
+export type ThreadGroups = typeof ThreadGroups.Type;
+
+const ThreadGroupChange = Schema.Union([
+  Schema.Struct({
+    action: Schema.Literal("create"),
+    id: ThreadGroupId,
+    name: ThreadGroupName,
+    threadId: Schema.optionalKey(ThreadId),
+  }),
+  Schema.Struct({ action: Schema.Literal("rename"), id: ThreadGroupId, name: ThreadGroupName }),
+  Schema.Struct({ action: Schema.Literal("delete"), id: ThreadGroupId }),
+  Schema.Struct({ action: Schema.Literal("assign"), id: ThreadGroupId, threadId: ThreadId }),
+  Schema.Struct({ action: Schema.Literal("remove"), id: ThreadGroupId, threadId: ThreadId }),
+]);
+export type ThreadGroupChange = typeof ThreadGroupChange.Type;
+
 export const ServerSettings = Schema.Struct({
+  // Null means the legacy initiative store has not been migrated. Empty is authoritative.
+  threadGroups: Schema.NullOr(ThreadGroups).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
   // Null means unmigrated; empty is authoritative and must not resurrect cleared preferences.
   favorites: Schema.NullOr(ModelFavorites).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
   providerModelPreferences: Schema.NullOr(ProviderModelPreferences).pipe(
@@ -1857,6 +1895,7 @@ const ModelSelectionPatch = Schema.Struct({
 });
 
 export const ServerSettingsPatch = Schema.Struct({
+  threadGroupChange: Schema.optionalKey(ThreadGroupChange),
   setModelFavorites: Schema.optionalKey(
     Schema.Array(Schema.Struct({ ...ModelFavorite.fields, favorite: Schema.Boolean })),
   ),
@@ -2155,6 +2194,8 @@ export const ClientSettingsPatch = Schema.Struct({
   glassOpacity: Schema.optionalKey(GlassOpacity),
   onboardingCompletedAt: Schema.optionalKey(Schema.NullOr(Schema.String)),
   fontSizeInterface: Schema.optionalKey(InterfaceFontSize),
+  responseFontSizeEnabled: Schema.optionalKey(Schema.Boolean),
+  fontSizeResponse: Schema.optionalKey(ResponseFontSize),
   fontSizePrompt: Schema.optionalKey(PromptFontSize),
   fontSizeCode: Schema.optionalKey(CodeFontSize),
   fontSizeTerminal: Schema.optionalKey(TerminalFontSize),

@@ -1,0 +1,28 @@
+# Patched stable T3 Code
+
+This branch adds named sidebar groups and independent assistant response font sizing for local macOS builds.
+
+Use the Node and pnpm versions in `package.json` and the [macOS build prerequisites](docs/operations/00_development.md). Fetch the upstream base tag on a new clone so the build can read its version.
+
+```sh
+git fetch https://github.com/pingdotgg/t3code.git tag v0.1.13
+pnpm install --frozen-lockfile
+./scripts/package-patched-macos.sh
+```
+
+The command builds and verifies a locally signed app under `release/patched-macos`. Quit the previous patched app, then open the new app from the path printed by the command. The built app uses the existing patched T3 and Chromium profiles under `~/.local/share/t3code-patches/`.
+
+Keep the patched bundle in its own directory so it can coexist with the official app managed by Homebrew. The patched build has its own bundle identifier and disables in-app updates.
+
+## Upgrade to a newer stable release
+
+Fetch the new stable tag and rebase the custom commits in an upgrade branch. Replace
+`vX.Y.Z` with the new stable tag and `v0.1.13` with the current base tag if it has changed.
+
+```sh
+git fetch https://github.com/pingdotgg/t3code.git tag vX.Y.Z
+git switch -c upgrade/vX.Y.Z patched-stable
+git rebase --onto vX.Y.Z v0.1.13
+pnpm install --frozen-lockfile
+./scripts/package-patched-macos.sh
+```

@@ -112,6 +112,8 @@ function startClientAppearance(): void {
       previous.fontSizeInterface !== settings.fontSizeInterface ||
       previous.fontSizePrompt !== settings.fontSizePrompt ||
       previous.fontSizeCode !== settings.fontSizeCode ||
+      previous.fontSizeResponse !== settings.fontSizeResponse ||
+      previous.responseFontSizeEnabled !== settings.responseFontSizeEnabled ||
       previous.fontSmoothing !== settings.fontSmoothing ||
       previousSeparateFonts !== separateFonts
     ) {
@@ -122,6 +124,8 @@ function startClientAppearance(): void {
         sizeInterface: settings.fontSizeInterface,
         sizePrompt: settings.fontSizePrompt,
         sizeCode: settings.fontSizeCode,
+        sizeResponse: settings.fontSizeResponse,
+        responseSizing: settings.responseFontSizeEnabled,
         smoothing: settings.fontSmoothing,
         separate: separateFonts,
       });

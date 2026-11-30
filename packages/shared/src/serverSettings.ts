@@ -22,6 +22,8 @@ import {
   type ServerProvider,
   ServerSettings,
   type ServerSettingsPatch,
+  type ThreadGroupChange,
+  type ThreadGroups,
   withIdleCompaction,
 } from "@t3tools/contracts";
 import * as Option from "effect/Option";
@@ -383,6 +385,57 @@ function patchedIdleCompaction(
   return globalIdleCompaction(current) === "off" ? "off" : "onReturn";
 }
 
+function applyThreadGroupChange(groups: ThreadGroups, change: ThreadGroupChange): ThreadGroups {
+  const { id } = change;
+  const group = Object.hasOwn(groups, id) ? groups[id] : undefined;
+  switch (change.action) {
+    case "delete": {
+      const next = { ...groups };
+      delete next[id];
+      return next;
+    }
+    case "rename":
+      return group === undefined ? groups : { ...groups, [id]: { ...group, name: change.name } };
+    case "remove":
+      return group === undefined
+        ? groups
+        : {
+            ...groups,
+            [id]: {
+              ...group,
+              memberThreadIds: group.memberThreadIds.filter(
+                (threadId) => threadId !== change.threadId,
+              ),
+            },
+          };
+    case "create": {
+      if (group !== undefined) return groups;
+      const next = { ...groups, [id]: { name: change.name, memberThreadIds: [] } };
+      return change.threadId === undefined
+        ? next
+        : applyThreadGroupChange(next, { action: "assign", id, threadId: change.threadId });
+    }
+    case "assign": {
+      if (group === undefined || group.memberThreadIds.includes(change.threadId)) return groups;
+      const next = { ...groups };
+      for (const [otherId, other] of Object.entries(groups)) {
+        if (other.memberThreadIds.includes(change.threadId)) {
+          next[otherId] = {
+            ...other,
+            memberThreadIds: other.memberThreadIds.filter(
+              (threadId) => threadId !== change.threadId,
+            ),
+          };
+        }
+      }
+      return {
+        ...next,
+        [id]: { ...group, memberThreadIds: [...group.memberThreadIds, change.threadId] },
+      };
+    }
+  }
+}
+
 export function applyServerSettingsPatch(
   current: ServerSettings,
   rawPatch: ServerSettingsPatch,
@@ -390,6 +443,7 @@ export function applyServerSettingsPatch(
   const patch = translateLegacyProjectOverridePatch(current, rawPatch);
   const selectionPatch = patch.textGenerationModelSelection;
   const {
+    threadGroupChange,
     migrateModelPreferences,
     setModelFavorites,
     setModelsHidden,
@@ -504,6 +558,10 @@ export function applyServerSettingsPatch(
   const next = deepMerge(current, patchForMerge);
   const nextWithReplacementsBase = {
     ...next,
+    threadGroups:
+      threadGroupChange === undefined
+        ? current.threadGroups
+        : applyThreadGroupChange(current.threadGroups ?? {}, threadGroupChange),
     favorites,
     providerModelPreferences: nextModelPreferences,
     ...(worktreeCleanupPatch === undefined
