@@ -1,4 +1,3 @@
-import { msg } from "gt-react";
 import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
 import { useAuth } from "@clerk/react";
 import { Link } from "@tanstack/react-router";
@@ -7,7 +6,7 @@ import {
   DEFAULT_WORKFLOW_SKIPPED_RUNS_KEPT,
   MAX_WORKFLOW_SKIPPED_RUNS_KEPT,
 } from "@t3tools/contracts";
-import { T, useGT, useMessages } from "gt-react";
+import { msg, T, useGT, useMessages } from "gt-react";
 
 import { hasCloudPublicConfig } from "~/cloud/publicConfig";
 import { useT3ConnectAuthPrompt } from "../clerk/useT3ConnectAuthPrompt";
@@ -37,6 +36,7 @@ export function LabsSettingsPanel() {
   const gt = useGT();
   return (
     <SettingsPageContainer>
+      <KpExperienceSection />
       <SettingsSection id="beta" title={gt("Beta")}>
         <BoringSidebarRow />
         {/* Clerk is only mounted when this build has T3 Connect. */}
@@ -50,6 +50,29 @@ export function LabsSettingsPanel() {
         <AgentFeedbackRow />
       </SettingsSection>
     </SettingsPageContainer>
+  );
+}
+
+function KpExperienceSection() {
+  const searchableSetting = useSearchableSetting();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  return (
+    <SettingsSection id="kp-experience" title="The KP Experience">
+      <SettingsRow
+        {...searchableSetting("response-font-sizing")}
+        description="Show an AI response font size row in Appearance → Typography. Turning this off uses the Interface font size and keeps your chosen response size."
+        control={
+          <Switch
+            checked={settings.responseFontSizeEnabled}
+            onCheckedChange={(checked) =>
+              updateSettings({ responseFontSizeEnabled: Boolean(checked) })
+            }
+            aria-label="Enable response font sizing"
+          />
+        }
+      />
+    </SettingsSection>
   );
 }
 

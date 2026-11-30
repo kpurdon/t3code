@@ -5,10 +5,12 @@ import {
   MAX_CODE_FONT_SIZE,
   MAX_INTERFACE_FONT_SIZE,
   MAX_PROMPT_FONT_SIZE,
+  MAX_RESPONSE_FONT_SIZE,
   MAX_TERMINAL_FONT_SIZE,
   MIN_CODE_FONT_SIZE,
   MIN_INTERFACE_FONT_SIZE,
   MIN_PROMPT_FONT_SIZE,
+  MIN_RESPONSE_FONT_SIZE,
   MIN_TERMINAL_FONT_SIZE,
 } from "@t3tools/contracts/settings";
 import * as Schema from "effect/Schema";
@@ -28,7 +30,12 @@ import {
   TYPOGRAPHY_ADVANCED_STORAGE_KEY,
 } from "../../appearanceFonts";
 import { AdvancedSettings } from "./AdvancedSettings";
-import { CodeFontPreview, PromptFontPreview, TerminalFontPreview } from "./SettingsFontPreviews";
+import {
+  CodeFontPreview,
+  PromptFontPreview,
+  TerminalFontPreview,
+  ResponseFontPreview,
+} from "./SettingsFontPreviews";
 import { discoverInstalledFonts, FontFamilyPicker, useFontEnumeration } from "./FontFamilyPicker";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { Switch } from "../ui/switch";
@@ -99,6 +106,61 @@ function InterfaceFontRow({ preview }: { preview?: ReactNode }) {
       }}
       {...(preview !== undefined ? { preview } : {})}
     />
+  );
+}
+
+function ResponseFontSizeRow() {
+  const searchableSetting = useSearchableSetting();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  if (!settings.responseFontSizeEnabled) return null;
+  return (
+    <SettingsRow
+      {...searchableSetting("response-font-size")}
+      description="Assistant prose, lists, and headings. Code blocks keep the code font size."
+      resetAction={
+        settings.fontSizeResponse !== DEFAULT_UNIFIED_SETTINGS.fontSizeResponse ? (
+          <SettingResetButton
+            ariaLabel="Reset AI response font size to default"
+            onClick={() =>
+              updateSettings({ fontSizeResponse: DEFAULT_UNIFIED_SETTINGS.fontSizeResponse })
+            }
+          />
+        ) : null
+      }
+      control={
+        <Select
+          value={String(settings.fontSizeResponse)}
+          onValueChange={(value) => {
+            if (typeof value !== "string") return;
+            const size = Number(value);
+            if (
+              Number.isInteger(size) &&
+              size >= MIN_RESPONSE_FONT_SIZE &&
+              size <= MAX_RESPONSE_FONT_SIZE
+            ) {
+              updateSettings({ fontSizeResponse: size });
+            }
+          }}
+        >
+          <SelectTrigger size="sm" className="w-22" aria-label="AI response font size">
+            <SelectValue>{settings.fontSizeResponse} px</SelectValue>
+          </SelectTrigger>
+          <SelectPopup align="end" alignItemWithTrigger={false}>
+            {Array.from(
+              { length: MAX_RESPONSE_FONT_SIZE - MIN_RESPONSE_FONT_SIZE + 1 },
+              (_, index) => MIN_RESPONSE_FONT_SIZE + index,
+            ).map((size) => (
+              <SelectItem hideIndicator key={size} value={String(size)}>
+                {size} px
+              </SelectItem>
+            ))}
+          </SelectPopup>
+        </Select>
+      }
+    >
+      <ResponseFontPreview />
+    </SettingsRow>
   );
 }
 
@@ -375,6 +437,7 @@ export function TypographySection() {
   return (
     <SettingsSection id="typography" title={gt("Typography")}>
       {showAdvanced ? <FontSettingsGroup /> : <SimpleFontRows />}
+      <ResponseFontSizeRow />
       <WordWrapRow />
       <AdvancedSettings
         targetIds={[searchableSetting("separate-fonts").id, searchableSetting("font-smoothing").id]}

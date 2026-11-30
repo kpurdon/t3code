@@ -86,6 +86,8 @@ type TypographySettings = Pick<
   | "fontFamilyCode"
   | "fontFamilyTerminal"
   | "fontSizeInterface"
+  | "fontSizeResponse"
+  | "responseFontSizeEnabled"
   | "fontSizePrompt"
   | "fontSizeCode"
   | "fontSizeTerminal"
@@ -96,6 +98,10 @@ export function getChangedTypographySettingLabels(
   resolve: MessageResolver = m,
 ): string[] {
   return [
+    ...(settings.responseFontSizeEnabled !== DEFAULT_UNIFIED_SETTINGS.responseFontSizeEnabled ||
+    settings.fontSizeResponse !== DEFAULT_UNIFIED_SETTINGS.fontSizeResponse
+      ? ["AI response font size"]
+      : []),
     ...(settings.fontFamilySans !== DEFAULT_UNIFIED_SETTINGS.fontFamilySans ||
     settings.fontSizeInterface !== DEFAULT_UNIFIED_SETTINGS.fontSizeInterface
       ? [resolve(msg("Interface font"))]

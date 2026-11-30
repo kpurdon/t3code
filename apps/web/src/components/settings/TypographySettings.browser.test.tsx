@@ -21,6 +21,7 @@ vi.mock(import("./SettingsFontPreviews"), () => ({
   CodeFontPreview: () => <div />,
   PromptFontPreview: () => <div />,
   TerminalFontPreview: () => <div />,
+  ResponseFontPreview: () => <div />,
 }));
 vi.mock(import("./settingsLayout"), async (original) => ({
   ...(await original()),

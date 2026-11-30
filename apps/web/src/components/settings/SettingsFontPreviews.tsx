@@ -1,3 +1,4 @@
+import ChatMarkdown from "../ChatMarkdown";
 import type { ServerProviderSkill } from "@t3tools/contracts";
 import { preloadPatchFile } from "@pierre/diffs/ssr";
 import { useAtomValue } from "@effect/atom-react";
@@ -248,5 +249,22 @@ export function TerminalFontPreview({ family, size }: { family: string; size: nu
       className="relative mt-1 mb-2 h-52 overflow-hidden rounded-lg border border-border"
       aria-label={gt("Terminal font preview")}
     />
+  );
+}
+
+export function ResponseFontPreview() {
+  return (
+    <div
+      className="mt-3 rounded-lg border border-border px-4 py-3"
+      data-testid="response-font-preview"
+    >
+      <ChatMarkdown
+        className="assistant-response-markdown"
+        cwd={undefined}
+        text={
+          "### Read responses at your own pace\n\nMake assistant answers comfortable to read while keeping the rest of the interface compact.\n\n- Paragraphs, lists, and headings scale together.\n- Inline `code` follows the surrounding text.\n\n```ts\nconst codeKeepsItsOwnSize = true;\n```"
+        }
+      />
+    </div>
   );
 }

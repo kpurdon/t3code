@@ -2714,3 +2714,57 @@ code {
 .messages-timeline-scroll:focus-visible {
   outline: none;
 }
+
+/* Response sizing is opt-in; code blocks retain --font-size-code. */
+html[data-response-font-sizing] .assistant-response-markdown {
+  font-size: var(--font-size-response);
+  --response-font-unit: calc(var(--font-size-response) / 14);
+}
+
+html[data-response-font-sizing] .assistant-response-markdown :is(h1, h2, h3, h4, h5, h6) {
+  margin-block: calc(var(--response-font-unit) * 20) calc(var(--response-font-unit) * 8);
+}
+
+html[data-response-font-sizing] .assistant-response-markdown h1 {
+  font-size: calc(var(--response-font-unit) * 20);
+}
+
+html[data-response-font-sizing] .assistant-response-markdown h2 {
+  font-size: calc(var(--response-font-unit) * 18);
+}
+
+html[data-response-font-sizing] .assistant-response-markdown h3 {
+  font-size: calc(var(--response-font-unit) * 16);
+}
+
+html[data-response-font-sizing] .assistant-response-markdown :is(h4, h5, h6) {
+  font-size: var(--font-size-response);
+}
+
+html[data-response-font-sizing]
+  .assistant-response-markdown
+  :is(p, ul, ol, blockquote, .chat-markdown-codeblock, .chat-markdown-table-container) {
+  margin-block: calc(var(--response-font-unit) * 10.4);
+}
+
+html[data-response-font-sizing] .assistant-response-markdown > :first-child {
+  margin-top: 0;
+}
+
+html[data-response-font-sizing] .assistant-response-markdown > :last-child {
+  margin-bottom: 0;
+}
+
+html[data-response-font-sizing] .assistant-response-markdown section[data-footnotes] {
+  font-size: calc(var(--response-font-unit) * 12);
+}
+
+html[data-response-font-sizing]
+  .assistant-response-markdown
+  :is(a[data-footnote-ref], a[data-footnote-backref]) {
+  font-size: calc(var(--response-font-unit) * 11);
+}
+
+html[data-response-font-sizing] .assistant-response-markdown table {
+  font-size: var(--font-size-response);
+}

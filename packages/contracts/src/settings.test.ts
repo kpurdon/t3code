@@ -55,6 +55,32 @@ it("drops theme defaults from a client's settings patch", () => {
   ).toEqual({ newWorktreesStartFromOrigin: false });
 });
 
+describe("response typography settings", () => {
+  it("defaults off and persists a response size independently of the interface", () => {
+    const defaults = decodeClientSettings({});
+    expect(defaults.responseFontSizeEnabled).toBe(false);
+    expect(defaults.fontSizeResponse).toBe(14);
+    const custom = decodeClientSettings({
+      responseFontSizeEnabled: true,
+      fontSizeResponse: 22,
+      fontSizeInterface: 16,
+    });
+    expect(decodeClientSettings(encodeClientSettings(custom))).toEqual(custom);
+    expect(decodeClientSettingsPatch({ responseFontSizeEnabled: false })).toEqual({
+      responseFontSizeEnabled: false,
+    });
+    expect(decodeClientSettingsPatch({ fontSizeResponse: 28 })).toEqual({ fontSizeResponse: 28 });
+  });
+
+  it.each([11, 29, 16.5, "20", null])(
+    "rejects invalid response font size %s at both persistence boundaries",
+    (fontSizeResponse) => {
+      expect(() => decodeClientSettings({ fontSizeResponse })).toThrow();
+      expect(() => decodeClientSettingsPatch({ fontSizeResponse })).toThrow();
+    },
+  );
+});
+
 describe("storage cleanup settings", () => {
   it("keeps cleanup disabled for existing installations", () => {
     expect(decodeServerSettings({}).worktreeCleanup).toBeNull();

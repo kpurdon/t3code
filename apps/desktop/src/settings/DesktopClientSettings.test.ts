@@ -46,6 +46,8 @@ const clientSettings: ClientSettings = {
   fontFamilyTerminal: "",
   fontSizeCode: 13,
   fontSizeInterface: 16,
+  responseFontSizeEnabled: true,
+  fontSizeResponse: 22,
   fontSizePrompt: 14,
   fontSizeTerminal: 12,
   fontSmoothing: true,
