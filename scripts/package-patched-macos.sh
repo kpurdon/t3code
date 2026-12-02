@@ -3,13 +3,13 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-install=false
-if [[ "${1:-}" == --install ]]; then
-  install=true
+mode=build
+if [[ "${1:-}" == --install || "${1:-}" == --handoff ]]; then
+  mode=$1
   shift
 fi
 if [[ $# -gt 1 || "${1:-}" == -* ]]; then
-  printf '%s\n' 'Usage: package-patched-macos.sh [--install] [output-directory]' >&2
+  printf '%s\n' 'Usage: package-patched-macos.sh [--install|--handoff] [output-directory]' >&2
   exit 1
 fi
 
@@ -52,7 +52,9 @@ revision=$(git rev-parse --short=12 HEAD)
 destination=$(mktemp -d "$output/$version-$arch-$revision.XXXXXXXX")
 app="$destination/$product.app"
 mv "$packaged_app" "$app"
-if [[ "$install" == true ]]; then
+if [[ "$mode" == --handoff ]]; then
+  scripts/handoff-patched-macos.sh "$app"
+elif [[ "$mode" == --install ]]; then
   scripts/install-patched-macos.sh "$app" /Applications
 else
   printf '%s\n' "$app"

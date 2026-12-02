@@ -12,6 +12,8 @@ pnpm install --frozen-lockfile
 
 The command builds and verifies a locally signed app under `release/patched-macos` and installs it as `/Applications/T3 Code (kpurdon).app`. Quit the installed patched app before replacing it. Open the new build from Applications when ready. The app uses the existing patched T3 and Chromium profiles under `~/.local/share/t3code-patches/`. Omit `--install` to build a bundle without installing it.
 
+When updating from inside the running custom app, use `./scripts/package-patched-macos.sh --handoff`. For an already built bundle, use `./scripts/handoff-patched-macos.sh "<built-app-bundle>"`. The detached installer quits T3, installs the signed build, and reopens it. The launcher prints a private temporary directory containing `install.log` and, on completion, `exit-status`. A zero exit status indicates success. The launchd job unregisters itself on success or failure.
+
 The patched build has its own bundle identifier and can coexist with the official app managed by Homebrew. In-app updates are disabled.
 
 ## Upgrade to a newer stable release
