@@ -1,6 +1,6 @@
 # Patched stable T3 Code
 
-This branch adds named sidebar groups and independent assistant response font sizing for local macOS builds.
+This branch adds named sidebar groups and independent assistant response font sizing for local macOS builds. When a grouped thread launches a new thread through MCP, the child inherits its named group across projects in the same environment. You can move or remove the child independently afterward.
 
 Use the Node and pnpm versions in `package.json` and the [macOS build prerequisites](docs/operations/00_development.md). Fetch the upstream base tag on a new clone so the build can read its version.
 

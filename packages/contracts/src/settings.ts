@@ -1436,6 +1436,11 @@ const ThreadGroupChange = Schema.Union([
     name: ThreadGroupName,
     threadId: Schema.optionalKey(ThreadId),
   }),
+  Schema.Struct({
+    action: Schema.Literal("inherit"),
+    parentThreadId: ThreadId,
+    threadId: ThreadId,
+  }),
   Schema.Struct({ action: Schema.Literal("rename"), id: ThreadGroupId, name: ThreadGroupName }),
   Schema.Struct({ action: Schema.Literal("delete"), id: ThreadGroupId }),
   Schema.Struct({ action: Schema.Literal("assign"), id: ThreadGroupId, threadId: ThreadId }),
