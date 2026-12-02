@@ -182,6 +182,21 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
         },
       });
       yield* service.updateSettings({
+        threadGroupChange: {
+          action: "inherit",
+          parentThreadId: ThreadId.make("lead"),
+          threadId: ThreadId.make("handoff"),
+        },
+      });
+      const inherited = yield* decodeServerSettingsJson(
+        yield* fs.readFileString(config.settingsPath),
+      );
+      assert.deepEqual(inherited.threadGroups?.jobs?.memberThreadIds, [
+        ThreadId.make("lead"),
+        ThreadId.make("worker"),
+        ThreadId.make("handoff"),
+      ]);
+      yield* service.updateSettings({
         threadGroupChange: { action: "delete", id: "jobs" },
       });
       const saved = yield* decodeServerSettingsJson(yield* fs.readFileString(config.settingsPath));

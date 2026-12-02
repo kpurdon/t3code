@@ -22,6 +22,7 @@ import {
   type ServerProvider,
   ServerSettings,
   type ServerSettingsPatch,
+  type ThreadId,
   type ThreadGroupChange,
   type ThreadGroups,
   withIdleCompaction,
@@ -385,7 +386,21 @@ function patchedIdleCompaction(
   return globalIdleCompaction(current) === "off" ? "off" : "onReturn";
 }
 
+export function findThreadGroup(groups: ThreadGroups | null, threadId: ThreadId) {
+  return Object.entries(groups ?? {}).find(([, group]) => group.memberThreadIds.includes(threadId));
+}
+
 function applyThreadGroupChange(groups: ThreadGroups, change: ThreadGroupChange): ThreadGroups {
+  if (change.action === "inherit") {
+    if (findThreadGroup(groups, change.threadId)) return groups;
+    const parent = findThreadGroup(groups, change.parentThreadId);
+    if (parent === undefined) return groups;
+    const [id, group] = parent;
+    return {
+      ...groups,
+      [id]: { ...group, memberThreadIds: [...group.memberThreadIds, change.threadId] },
+    };
+  }
   const { id } = change;
   const group = Object.hasOwn(groups, id) ? groups[id] : undefined;
   switch (change.action) {

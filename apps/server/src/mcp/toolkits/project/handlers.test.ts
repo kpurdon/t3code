@@ -47,6 +47,7 @@ import * as GitVcsDriver from "../../../vcs/GitVcsDriver.ts";
 import * as VcsProcess from "../../../vcs/VcsProcess.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
+import { liveThreadsLayer } from "../../McpToolAccess.testkit.ts";
 import * as ProjectHandlers from "./handlers.ts";
 import { ProjectToolkit } from "./tools.ts";
 
@@ -638,6 +639,48 @@ it.effect("only a full-access client may pick the agent's own mode at launch", (
     expect(fullAccess.launched.map((launch) => launch.modelSelection.options)).toEqual([
       [{ id: "_t3/session-mode", value: "yolo" }],
     ]);
+  }),
+);
+
+it.effect("only a thread-bound MCP launch supplies a local parent for sidebar grouping", () =>
+  Effect.gen(function* () {
+    const launched: Array<ThreadLaunch.ThreadLaunchInput> = [];
+    const { projectId, dependencies } = clientLaunchHarness({
+      runtimeModeCeiling: "full-access",
+      launched,
+    });
+    const parentId = ThreadId.make("thread:parent");
+    const bound = Layer.mergeAll(
+      dependencies,
+      liveThreadsLayer,
+      Layer.succeed(McpInvocationContext.McpInvocationContext, {
+        environmentId: EnvironmentId.make("environment"),
+        requestNamespace: "thread:parent",
+        thread: {
+          threadId: parentId,
+          providerSessionId: "session",
+          providerInstanceId: ProviderInstanceId.make("codex"),
+        },
+        client: undefined,
+        issuedAt: 0,
+        capabilities: new Set(["orchestration" as const]),
+      }),
+    );
+    for (const context of [dependencies, bound]) {
+      const toolkit = yield* ProjectToolkit.pipe(
+        Effect.provide(
+          McpToolAccess.HandlersLayer.layer(ProjectHandlers.layer).pipe(Layer.provide(context)),
+        ),
+      );
+      yield* toolkit
+        .handle("t3_thread_launch", {
+          projectId,
+          title: "Handoff",
+          message: "Implement the change",
+        })
+        .pipe(Stream.unwrap, Stream.runDrain, Effect.provide(context));
+    }
+    expect(launched.map((input) => input.inheritThreadGroupFrom)).toEqual([undefined, parentId]);
   }),
 );
 

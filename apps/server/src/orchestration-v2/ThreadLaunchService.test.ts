@@ -387,6 +387,90 @@ function launchInput(input: {
   };
 }
 
+it.effect("inherits the local parent's named group across projects only on first creation", () => {
+  const harness = makeHarness();
+  return Effect.gen(function* () {
+    const launches = yield* ThreadLaunch.ThreadLaunchService;
+    const settings = yield* ServerSettings.ServerSettingsService;
+    const parent = yield* launches.launch(launchInput({ command: "parent", thread: "parent" }));
+    yield* settings.updateSettings({
+      threadGroupChange: {
+        action: "create",
+        id: "rollout",
+        name: "Rollout",
+        threadId: parent.threadId,
+      },
+    });
+    const handoff = {
+      ...launchInput({ command: "handoff", thread: "child", message: "Implement the change" }),
+      createdBy: "agent" as const,
+      creationSource: "mcp" as const,
+      projectId: otherProjectId,
+      inheritThreadGroupFrom: parent.threadId,
+    };
+    const child = yield* launches.launch(handoff);
+    assert.equal(child.threadGroupId, "rollout");
+    const members = settings.getSettings.pipe(
+      Effect.map((saved) => saved.threadGroups?.rollout?.memberThreadIds),
+    );
+    assert.deepEqual(yield* members, [parent.threadId, child.threadId]);
+    yield* settings.updateSettings({
+      threadGroupChange: { action: "remove", id: "rollout", threadId: child.threadId },
+    });
+    assert.isNull((yield* launches.launch(handoff)).threadGroupId);
+    const grandchild = yield* launches.launch({
+      ...launchInput({ command: "another-handoff", thread: "grandchild" }),
+      inheritThreadGroupFrom: child.threadId,
+    });
+    assert.deepEqual(yield* members, [parent.threadId]);
+    assert.isNull(grandchild.threadGroupId);
+  }).pipe(Effect.provide(harness.layer));
+});
+
+it.effect("a concurrent handoff retry observes the original launch's group placement", () =>
+  Effect.gen(function* () {
+    const claimed = yield* Deferred.make<void>();
+    const release = yield* Deferred.make<void>();
+    const parentThreadId = ThreadId.make("parent");
+    const input = {
+      ...launchInput({ command: "dispatch", thread: "worker", message: "Handle the assignment" }),
+      inheritThreadGroupFrom: parentThreadId,
+    };
+    const harness = makeHarness({
+      serverSettings: {
+        threadGroups: { rollout: { name: "Rollout", memberThreadIds: [parentThreadId] } },
+      },
+      dispatch: (command, dispatch) =>
+        dispatch(command).pipe(
+          Effect.tap((result) =>
+            command.type === "thread.create" && !result.replayed
+              ? Deferred.succeed(claimed, undefined).pipe(Effect.andThen(Deferred.await(release)))
+              : Effect.void,
+          ),
+        ),
+    });
+    yield* Effect.gen(function* () {
+      const launches = yield* ThreadLaunch.ThreadLaunchService;
+      const first = yield* Effect.forkChild(launches.launch(input));
+      yield* Deferred.await(claimed);
+      const retry = yield* Effect.forkChild(launches.launch(input), { startImmediately: true });
+      yield* TestClock.adjust("0 seconds");
+      const beforePlacement = retry.pollUnsafe();
+      yield* Deferred.succeed(release, undefined);
+      const results = yield* Effect.all([Fiber.join(first), Fiber.join(retry)]);
+      assert.isUndefined(beforePlacement);
+      assert.deepEqual(
+        results.map(({ threadGroupId }) => threadGroupId),
+        ["rollout", "rollout"],
+      );
+      assert.deepEqual(
+        results.map(({ resumed }) => resumed),
+        [false, true],
+      );
+    }).pipe(Effect.provide(harness.layer));
+  }),
+);
+
 const forkSideChat = (
   threads: ThreadManagement.ThreadManagementService["Service"],
   sourceThreadId: ThreadId,

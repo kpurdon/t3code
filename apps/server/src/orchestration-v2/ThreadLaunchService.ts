@@ -1,3 +1,5 @@
+import * as KeyedLock from "@t3tools/shared/KeyedLock";
+import { findThreadGroup } from "@t3tools/shared/serverSettings";
 import * as WorktreeSetupTracker from "../project/WorktreeSetupTracker.ts";
 import * as ProjectCloneTracker from "../project/ProjectCloneTracker.ts";
 import * as TerminalManager from "../terminal/Manager.ts";
@@ -105,6 +107,8 @@ export interface ThreadLaunchInput {
   readonly commandId: CommandId;
   readonly threadId?: ThreadId;
   readonly reuseExistingThread?: boolean;
+  /** Bound local MCP caller handing work to a new top-level thread. */
+  readonly inheritThreadGroupFrom?: ThreadId;
   readonly projectId: ProjectId;
   readonly title: string;
   readonly generateTitle?: boolean;
@@ -153,6 +157,8 @@ export interface ThreadLaunchResult {
   readonly projection: OrchestrationV2ThreadProjection;
   /** The launch's last write (the initial message, else the thread claim) was accepted before this call. */
   readonly resumed: boolean;
+  readonly threadGroupId?: string | null;
+  readonly threadGroupWarning?: string;
   readonly sequence?: number;
 }
 
@@ -323,6 +329,24 @@ const make = Effect.gen(function* () {
         ...(threadId === undefined ? {} : { threadId }),
         cause,
       });
+
+  const groupLaunches = yield* KeyedLock.make<CommandId>();
+  const placeInParentGroup = Effect.fn("ThreadLaunchService.placeInParentGroup")(function* (
+    parentThreadId: ThreadId,
+    threadId: ThreadId,
+    replayed: boolean,
+  ) {
+    const current = yield* serverSettings.getSettings;
+    // A recovered launch reports the child's current placement, including a manual removal.
+    if (replayed || !findThreadGroup(current.threadGroups, parentThreadId)) {
+      return { threadGroupId: findThreadGroup(current.threadGroups, threadId)?.[0] ?? null };
+    }
+    // The settings writer resolves both memberships again under its lock.
+    const saved = yield* serverSettings.updateSettings({
+      threadGroupChange: { action: "inherit", parentThreadId, threadId },
+    });
+    return { threadGroupId: findThreadGroup(saved.threadGroups, threadId)?.[0] ?? null };
+  });
 
   // The administrator's limit, fixed for the server's life as it is where turns start.
   const maxRuntimeMode = serverSettings.managedPolicy?.limits?.maxRuntimeMode;
@@ -1610,6 +1634,28 @@ const make = Effect.gen(function* () {
         if (committedThread?.projectId !== input.projectId) {
           return yield* mapError(input, "resolve-project", threadId)("Project identity changed.");
         }
+        // Place the new thread before its first run can hand work on again.
+        // Replaying a creation must preserve any later sidebar edits.
+        const groupPlacement =
+          input.inheritThreadGroupFrom !== undefined && !input.reuseExistingThread
+            ? yield* placeInParentGroup(
+                input.inheritThreadGroupFrom,
+                threadId,
+                claimed.replayed === true,
+              ).pipe(
+                Effect.catch((cause) =>
+                  Effect.logWarning("Could not inherit the parent thread group", {
+                    threadId,
+                    cause,
+                  }).pipe(
+                    Effect.as({
+                      threadGroupWarning:
+                        "Thread created. Could not verify sidebar group placement.",
+                    }),
+                  ),
+                ),
+              )
+            : {};
         let runId: RunId | null = null;
         let messageSequence: number | undefined;
         let messageWasAlreadyAccepted = false;
@@ -1739,6 +1785,7 @@ const make = Effect.gen(function* () {
         return {
           threadId,
           projection,
+          ...groupPlacement,
           // An attempt that failed after claiming the thread recorded nothing, so
           // only a repeat of the final write counts as resumed.
           resumed:
@@ -1752,6 +1799,11 @@ const make = Effect.gen(function* () {
     // The message commits a preparing run that only this call schedules, so a
     // caller that goes away must not stop the launch between the two.
     Effect.uninterruptible,
+    // Overlapping retries wait for the creating handoff to place the child before its first run.
+    (effect, input) =>
+      input.inheritThreadGroupFrom === undefined
+        ? effect
+        : groupLaunches.withLock(input.commandId, effect),
   );
 
   const prepareRun: ThreadLaunchService["Service"]["prepareRun"] = Effect.fn(
